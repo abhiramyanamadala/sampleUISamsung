@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TraceCompare — AI-Assisted Android Performance Observability Platform</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      background: radial-gradient(circle at top left, #111827 0%, #050816 40%, #020617 100%);
+      color: white;
+      overflow-x: hidden;
+      font-family: Inter, sans-serif;
+    }
+
+    .glass {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      backdrop-filter: blur(20px);
+      box-shadow: 0 0 20px rgba(0,255,255,0.05);
+    }
+
+    .neon {
+      box-shadow:
+        0 0 10px rgba(0,255,255,0.2),
+        0 0 20px rgba(0,255,255,0.15),
+        0 0 40px rgba(0,255,255,0.1);
+    }
+
+    .sidebar-item:hover {
+      background: rgba(0,255,255,0.08);
+      transform: translateX(4px);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .active-tab {
+      display: block;
+    }
+
+    .active-nav {
+      background: linear-gradient(to right, rgba(0,255,255,0.2), transparent);
+      border-left: 3px solid cyan;
+    }
+
+    .pulse {
+      animation: pulseGlow 2s infinite;
+    }
+
+    @keyframes pulseGlow {
+      0% { box-shadow: 0 0 10px rgba(0,255,255,0.2); }
+      50% { box-shadow: 0 0 25px rgba(0,255,255,0.5); }
+      100% { box-shadow: 0 0 10px rgba(0,255,255,0.2); }
+    }
+
+    .floating {
+      animation: floating 4s ease-in-out infinite;
+    }
+
+    @keyframes floating {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+      100% { transform: translateY(0px); }
+    }
+
+    .gradient-text {
+      background: linear-gradient(to right, #00f2fe, #4facfe);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .node {
+      transition: all 0.3s ease;
+    }
+
+    .node:hover {
+      transform: scale(1.08);
+    }
+
+  </style>
+</head>
+
+<body>
+
+<div class="flex h-screen">
+
+  <!-- SIDEBAR -->
+  <aside class="w-72 glass border-r border-cyan-500/20 p-6 flex flex-col">
+
+    <div>
+      <h1 class="text-3xl font-bold gradient-text">TraceCompare</h1>
+      <p class="text-sm text-gray-400 mt-2">
+        AI-Assisted Android Observability
+      </p>
+    </div>
+
+    <nav class="mt-10 space-y-3">
+
+      <button onclick="showTab('overview', this)" class="sidebar-item active-nav transition-all w-full text-left px-4 py-3 rounded-xl glass">
+        Trace Overview
+      </button>
+
+      <button onclick="showTab('analysis', this)" class="sidebar-item transition-all w-full text-left px-4 py-3 rounded-xl glass">
+        Analysis Engine
+      </button>
+
+      <button onclick="showTab('correlation', this)" class="sidebar-item transition-all w-full text-left px-4 py-3 rounded-xl glass">
+        Correlation Explorer
+      </button>
+
+      <button onclick="showTab('behavior', this)" class="sidebar-item transition-all w-full text-left px-4 py-3 rounded-xl glass">
+        Behavioral Fingerprints
+      </button>
+
+      <button onclick="showTab('ai', this)" class="sidebar-item transition-all w-full text-left px-4 py-3 rounded-xl glass">
+        AI Diagnostics
+      </button>
+
+      <button onclick="showTab('nlq', this)" class="sidebar-item transition-all w-full text-left px-4 py-3 rounded-xl glass">
+        NL Query Interface
+      </button>
+
+    </nav>
+
+    <div class="mt-auto glass rounded-2xl p-4 neon">
+      <h3 class="font-semibold text-cyan-300">System Health</h3>
+      <div class="mt-3">
+        <div class="flex justify-between text-sm">
+          <span>Observability Engine</span>
+          <span class="text-green-400">ONLINE</span>
+        </div>
+
+        <div class="w-full bg-gray-700 rounded-full h-2 mt-2">
+          <div class="bg-cyan-400 h-2 rounded-full w-[92%]"></div>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- MAIN -->
+  <main class="flex-1 overflow-y-auto p-8">
+
+    <!-- HEADER -->
+    <div class="flex justify-between items-center mb-8">
+      <div>
+        <h2 class="text-4xl font-bold">Android Performance Observability</h2>
+        <p class="text-gray-400 mt-2">
+          AI-powered Systrace & Perfetto diagnostics platform
+        </p>
+      </div>
+
+      <div class="glass px-6 py-4 rounded-2xl neon pulse">
+        <div class="text-sm text-gray-400">Realtime Monitoring</div>
+        <div class="text-cyan-300 font-bold">ACTIVE</div>
+      </div>
+    </div>
+
+    <!-- TAB 1 -->
+    <section id="overview" class="tab-content active-tab">
+
+      <!-- KPIs -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+
+        <div class="glass rounded-2xl p-6 neon">
+          <div class="text-gray-400">Performance Score</div>
+          <div class="text-4xl font-bold mt-2 text-cyan-300">91</div>
+        </div>
+
+        <div class="glass rounded-2xl p-6 neon">
+          <div class="text-gray-400">Camera Latency</div>
+          <div class="text-4xl font-bold mt-2 text-pink-400">312ms</div>
+        </div>
+
+        <div class="glass rounded-2xl p-6 neon">
+          <div class="text-gray-400">Jank Severity</div>
+          <div class="text-4xl font-bold mt-2 text-yellow-400">18%</div>
+        </div>
+
+        <div class="glass rounded-2xl p-6 neon">
+          <div class="text-gray-400">CPU Contention</div>
+          <div class="text-4xl font-bold mt-2 text-red-400">74%</div>
+        </div>
+
+      </div>
+
+      <!-- TRACE LIST -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
+
+        <div class="glass rounded-2xl p-6">
+          <div class="flex justify-between items-center">
+            <h3 class="text-xl font-semibold">Uploaded Traces</h3>
+            <button class="bg-cyan-500/20 px-4 py-2 rounded-xl text-cyan-300">
+              Upload Trace
+            </button>
+          </div>
+
+          <div class="mt-6 space-y-4">
+
+            <div class="glass rounded-xl p-4 flex justify-between items-center">
+              <div>
+                <div class="font-semibold">Galaxy S24 Build A</div>
+                <div class="text-sm text-gray-400">Android 15 • Build GXA01</div>
+              </div>
+              <div class="text-green-400">87 Score</div>
+            </div>
+
+            <div class="glass rounded-xl p-4 flex justify-between items-center">
+              <div>
+                <div class="font-semibold">Galaxy S24 Build B</div>
+                <div class="text-sm text-gray-400">Android 15 • Build GXB12</div>
+              </div>
+              <div class="text-yellow-400">76 Score</div>
+            </div>
+
+            <div class="glass rounded-xl p-4 flex justify-between items-center">
+              <div>
+                <div class="font-semibold">Pixel 9 Pro</div>
+                <div class="text-sm text-gray-400">Android 15 • Build PX998</div>
+              </div>
+              <div class="text-cyan-400">92 Score</div>
+            </div>
+
+            <div class="glass rounded-xl p-4 flex justify-between items-center">
+              <div>
+                <div class="font-semibold">Experimental Build X</div>
+                <div class="text-sm text-gray-400">Android 16 • EXP-112</div>
+              </div>
+              <div class="text-red-400">61 Score</div>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="glass rounded-2xl p-6">
+          <h3 class="text-xl font-semibold mb-4">
+            Performance Timeline
+          </h3>
+
+          <canvas id="overviewChart" height="140"></canvas>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="analysis" class="tab-content">
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <div class="glass rounded-2xl p-6">
+          <h3 class="text-xl font-semibold mb-4">CPU Usage Timeline</h3>
+          <canvas id="cpuChart"></canvas>
+        </div>
+
+        <div class="glass rounded-2xl p-6">
+          <h3 class="text-xl font-semibold mb-4">Thread State Breakdown</h3>
+          <canvas id="threadChart"></canvas>
+        </div>
+
+        <div class="glass rounded-2xl p-6">
+          <h3 class="text-xl font-semibold mb-4">Frame Drop Analysis</h3>
+          <canvas id="frameChart"></canvas>
+        </div>
+
+        <div class="glass rounded-2xl p-6">
+          <h3 class="text-xl font-semibold mb-4">Camera Latency Breakdown</h3>
+
+          <div class="space-y-5 mt-6">
+
+            <div>
+              <div class="flex justify-between">
+                <span>Touch Event</span>
+                <span>34ms</span>
+              </div>
+              <div class="bg-gray-700 h-2 rounded-full mt-2">
+                <div class="bg-cyan-400 h-2 rounded-full w-[20%]"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between">
+                <span>Camera Open</span>
+                <span>122ms</span>
+              </div>
+              <div class="bg-gray-700 h-2 rounded-full mt-2">
+                <div class="bg-pink-400 h-2 rounded-full w-[65%]"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between">
+                <span>Preview Start</span>
+                <span>86ms</span>
+              </div>
+              <div class="bg-gray-700 h-2 rounded-full mt-2">
+                <div class="bg-yellow-400 h-2 rounded-full w-[45%]"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between">
+                <span>First Frame Rendered</span>
+                <span>70ms</span>
+              </div>
+              <div class="bg-gray-700 h-2 rounded-full mt-2">
+                <div class="bg-green-400 h-2 rounded-full w-[38%]"></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="correlation" class="tab-content">
+
+      <div class="glass rounded-3xl p-8">
+
+        <h3 class="text-2xl font-bold mb-8">
+          Event Causality Graph
+        </h3>
+
+        <div class="relative h-[500px]">
+
+          <!-- NODES -->
+          <div class="node absolute top-8 left-20 glass px-5 py-4 rounded-2xl neon">
+            TouchEvent
+          </div>
+
+          <div class="node absolute top-32 left-64 glass px-5 py-4 rounded-2xl neon">
+            CameraOpenRequest
+          </div>
+
+          <div class="node absolute top-52 left-96 glass px-5 py-4 rounded-2xl neon bg-pink-500/10">
+            BinderWait
+          </div>
+
+          <div class="node absolute top-80 left-[28rem] glass px-5 py-4 rounded-2xl neon bg-red-500/10">
+            CPUStarvation
+          </div>
+
+          <div class="node absolute top-44 right-40 glass px-5 py-4 rounded-2xl neon">
+            RenderThreadBlocked
+          </div>
+
+          <div class="node absolute bottom-28 right-56 glass px-5 py-4 rounded-2xl neon bg-yellow-500/10">
+            FrameDrop
+          </div>
+
+          <div class="node absolute bottom-10 right-24 glass px-5 py-4 rounded-2xl neon bg-red-500/10">
+            PreviewDelay
+          </div>
+
+          <!-- SVG CONNECTIONS -->
+          <svg class="absolute inset-0 w-full h-full">
+            <line x1="170" y1="70" x2="320" y2="160" stroke="#00ffff" stroke-width="2"/>
+            <line x1="420" y1="200" x2="560" y2="260" stroke="#00ffff" stroke-width="2"/>
+            <line x1="600" y1="320" x2="840" y2="350" stroke="#00ffff" stroke-width="2"/>
+            <line x1="900" y1="380" x2="1050" y2="450" stroke="#00ffff" stroke-width="2"/>
+          </svg>
+
+        </div>
+
+      </div>
+
+      <div class="glass rounded-2xl p-6 mt-8 floating">
+        <h3 class="text-xl font-semibold mb-4">Root Cause Flow</h3>
+
+        <div class="text-lg text-cyan-300">
+          BinderWait → CPUStarvation → FrameDrop → Camera Preview Delay
+        </div>
+      </div>
+
+    </section>
+
+    <!-- TAB 4 -->
+    <section id="behavior" class="tab-content">
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <div class="glass rounded-2xl p-6">
+          <h3 class="text-xl font-semibold mb-6">
+            Behavioral Fingerprint
+          </h3>
+
+          <canvas id="radarChart"></canvas>
+        </div>
+
+        <div class="glass rounded-2xl p-6">
+          <h3 class="text-xl font-semibold mb-6">
+            Performance Identity
+          </h3>
+
+          <div class="space-y-4">
+
+            <div class="flex justify-between">
+              <span>Dominant Pattern</span>
+              <span class="text-cyan-300">binder-heavy</span>
+            </div>
+
+            <div class="flex justify-between">
+              <span>System State</span>
+              <span class="text-yellow-300">unstable</span>
+            </div>
+
+            <div class="flex justify-between">
+              <span>Frame Stability</span>
+              <span class="text-red-300">low</span>
+            </div>
+
+            <div class="flex justify-between">
+              <span>Camera Responsiveness</span>
+              <span class="text-pink-300">delayed</span>
+            </div>
+
+            <div class="mt-8 flex flex-wrap gap-3">
+
+              <span class="bg-cyan-500/20 px-4 py-2 rounded-full">
+                binder-heavy
+              </span>
+
+              <span class="bg-pink-500/20 px-4 py-2 rounded-full">
+                camera-jank
+              </span>
+
+              <span class="bg-red-500/20 px-4 py-2 rounded-full">
+                CPU-starved
+              </span>
+
+              <span class="bg-yellow-500/20 px-4 py-2 rounded-full">
+                frame-instability
+              </span>
+
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- TAB 5 -->
+    <section id="ai" class="tab-content">
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <div class="glass rounded-2xl p-6 floating">
+          <div class="flex justify-between items-center">
+            <h3 class="text-xl font-semibold">AI Insight</h3>
+            <span class="bg-red-500/20 text-red-300 px-3 py-1 rounded-full">
+              HIGH SEVERITY
+            </span>
+          </div>
+
+          <p class="mt-6 text-gray-300 leading-relaxed">
+            Camera launch delay appears associated with prolonged binder waits involving CameraService.
+            Elevated CPU contention caused RenderThread starvation leading to unstable frame rendering.
+          </p>
+
+          <div class="mt-6">
+            <div class="flex justify-between text-sm">
+              <span>AI Confidence</span>
+              <span>94%</span>
+            </div>
+
+            <div class="bg-gray-700 h-2 rounded-full mt-2">
+              <div class="bg-cyan-400 h-2 rounded-full w-[94%]"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="glass rounded-2xl p-6">
+
+          <h3 class="text-xl font-semibold mb-4">
+            Optimization Recommendations
+          </h3>
+
+          <div class="space-y-4">
+
+            <div class="glass rounded-xl p-4">
+              Optimize binder transaction batching
+            </div>
+
+            <div class="glass rounded-xl p-4">
+              Reduce RenderThread blocking operations
+            </div>
+
+            <div class="glass rounded-xl p-4">
+              Prioritize CameraService scheduling
+            </div>
+
+            <div class="glass rounded-xl p-4">
+              Improve CPU affinity balancing
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- TAB 6 -->
+    <section id="nlq" class="tab-content">
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <div class="glass rounded-2xl p-6">
+
+          <h3 class="text-xl font-semibold mb-6">
+            Observability Assistant
+          </h3>
+
+          <div class="glass rounded-xl p-4 mb-4">
+            Why is camera launch slow?
+          </div>
+
+          <div class="glass rounded-xl p-4 bg-cyan-500/10">
+            Camera launch slowdown is primarily associated with BinderWait delays and CPU starvation.
+          </div>
+
+          <div class="mt-6">
+            <input
+              class="w-full bg-transparent border border-cyan-500/20 rounded-xl p-4 outline-none"
+              placeholder="Ask observability questions..."
+            />
+          </div>
+
+        </div>
+
+        <div class="glass rounded-2xl p-6">
+
+          <h3 class="text-xl font-semibold mb-6">
+            Generated SQL
+          </h3>
+
+<pre class="bg-black/40 p-4 rounded-xl overflow-x-auto text-cyan-300 text-sm">
+SELECT *
+FROM binder_events
+WHERE latency > 80
+AND camera_service = true
+ORDER BY timestamp DESC;
+</pre>
+
+          <div class="mt-6">
+
+            <h4 class="font-semibold mb-4">
+              AI Reasoning Timeline
+            </h4>
+
+            <div class="space-y-4">
+
+              <div class="glass rounded-xl p-4">
+                Binder latency spike detected
+              </div>
+
+              <div class="glass rounded-xl p-4">
+                CPU contention correlation identified
+              </div>
+
+              <div class="glass rounded-xl p-4">
+                RenderThread starvation inferred
+              </div>
+
+              <div class="glass rounded-xl p-4">
+                Root cause confidence: 94%
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+</div>
+
+<script>
+
+  function showTab(id, btn) {
+
+    document.querySelectorAll('.tab-content').forEach(tab => {
+      tab.classList.remove('active-tab');
+    });
+
+    document.getElementById(id).classList.add('active-tab');
+
+    document.querySelectorAll('.sidebar-item').forEach(item => {
+      item.classList.remove('active-nav');
+    });
+
+    btn.classList.add('active-nav');
+  }
+
+  // Overview Chart
+  new Chart(document.getElementById('overviewChart'), {
+    type: 'line',
+    data: {
+      labels: ['0s','5s','10s','15s','20s','25s'],
+      datasets: [{
+        label: 'Performance',
+        data: [92,88,75,81,95,90],
+        borderColor: '#00ffff',
+        backgroundColor: 'rgba(0,255,255,0.1)',
+        tension: 0.4,
+        fill: true
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false }},
+      scales: {
+        x: { ticks: { color: 'white' }},
+        y: { ticks: { color: 'white' }}
+      }
+    }
+  });
+
+  // CPU Chart
+  new Chart(document.getElementById('cpuChart'), {
+    type: 'line',
+    data: {
+      labels: ['1','2','3','4','5','6'],
+      datasets: [{
+        label: 'CPU',
+        data: [30,50,80,70,60,92],
+        borderColor: '#00ffff',
+        tension: 0.4
+      }]
+    },
+    options: {
+      plugins: { legend: { labels: { color: 'white' }}},
+      scales: {
+        x: { ticks: { color: 'white' }},
+        y: { ticks: { color: 'white' }}
+      }
+    }
+  });
+
+  // Thread Pie
+  new Chart(document.getElementById('threadChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Running','Runnable','Sleeping'],
+      datasets: [{
+        data: [35,25,40],
+        backgroundColor: ['#00ffff','#ff00ff','#facc15']
+      }]
+    },
+    options: {
+      plugins: {
+        legend: {
+          labels: { color: 'white' }
+        }
+      }
+    }
+  });
+
+  // Frame Chart
+  new Chart(document.getElementById('frameChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Frame1','Frame2','Frame3','Frame4','Frame5'],
+      datasets: [{
+        label: 'Dropped Frames',
+        data: [2,6,1,9,4],
+        backgroundColor: '#ff007f'
+      }]
+    },
+    options: {
+      plugins: {
+        legend: {
+          labels: { color: 'white' }
+        }
+      },
+      scales: {
+        x: { ticks: { color: 'white' }},
+        y: { ticks: { color: 'white' }}
+      }
+    }
+  });
+
+  // Radar Chart
+  new Chart(document.getElementById('radarChart'), {
+    type: 'radar',
+    data: {
+      labels: [
+        'Binder',
+        'CPU',
+        'Frame Stability',
+        'Camera Latency',
+        'Thread Health'
+      ],
+      datasets: [{
+        label: 'Behavior',
+        data: [90,80,40,70,60],
+        borderColor: '#00ffff',
+        backgroundColor: 'rgba(0,255,255,0.2)'
+      }]
+    },
+    options: {
+      plugins: {
+        legend: {
+          labels: { color: 'white' }
+        }
+      },
+      scales: {
+        r: {
+          angleLines: { color: '#334155' },
+          grid: { color: '#334155' },
+          pointLabels: { color: 'white' },
+          ticks: { color: 'white' }
+        }
+      }
+    }
+  });
+
+</script>
+
+</body>
+</html>
